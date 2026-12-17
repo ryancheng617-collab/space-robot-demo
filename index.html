@@ -12,6 +12,20 @@ background:radial-gradient(ellipse at 50% 41%,#fcfdff,#e4edfc 68%,#d6e4fb);
 padding: max(18px,env(safe-area-inset-top)) 5vw max(26px,env(safe-area-inset-bottom))}
 header,nav,a,button,h1{display:flex;align-items:center}
 header{justify-content:space-between;padding:1vw 0}
+.actions{display:flex;align-items:center;gap:10px}
+#hologram{flex:none;border-radius:28px;background:#ffffffb0;padding:13px 18px}
+#hologram[aria-pressed=true]{background:#67eaff;color:#06192b}
+main[data-preview]{background:radial-gradient(ellipse at 50% 44%,#122b46,#070e1d 76%);color:#e9f9ff}
+main[data-preview] p{color:#afd2e4}
+main[data-preview] a,main[data-preview] nav{background:#14283e;border-color:#294762}
+main[data-preview] button:hover:not([aria-pressed=true]),main[data-preview] a:hover{background:#223d57}
+main[data-preview] .shadow{display:none}
+.volume{position:absolute;top:50%;left:50%;width:calc(var(--scene-size,300px)*.9);
+height:calc(var(--scene-size,300px)*.433);transform:translate(-50%,-50%);
+border-inline:1px solid #64e5ff50;background:linear-gradient(90deg,#4fc7fd15,transparent 17%,transparent 83%,#4fc7fd15);pointer-events:none}
+.volume::before,.volume::after{content:"";position:absolute;left:-1px;right:-1px;height:32%;border-radius:50%;border:1px solid #64e5ff66}
+.volume::before{top:0;transform:translateY(-50%)}
+.volume::after{bottom:0;transform:translateY(50%);background:radial-gradient(ellipse,#28789738,transparent 72%)}
 h1{font-size:clamp(18px,2vw,25px);letter-spacing:-.05em;margin:0;gap:10px}
 .logo{width:36px;height:36px;transform:rotate(-25deg);display:grid;place-items:center}
 .logo:before,.logo:after{content:"";position:absolute;border-radius:100%}
@@ -32,16 +46,18 @@ button[aria-pressed=true]{background:#12234e;color:white}
 button[aria-pressed=true] svg{color:#44efff}
 button:hover:not([aria-pressed=true]),a:hover{background:white}
 [hidden]{display:none}
-@media(max-width:500px){main{padding-inline:3.5vw}button{font-size:13px}footer{padding:0}header{padding-inline:6px}}
+@media(max-width:500px){main{padding-inline:3.5vw}button{font-size:13px}footer{padding:0}header{padding-inline:3px}.actions{gap:5px}#hologram,a{padding:11px 9px;font-size:12px}h1{gap:4px}.logo{width:29px}a svg{display:none}}
 @media(max-height:530px){main{grid-template-columns:1fr 140px;grid-template-rows:1fr;padding:10px 2vw}
 header{position:absolute;left:2vw;top:12px;flex-direction:column;gap:10px;z-index:2}
+.actions{flex-direction:column}
 nav{flex-direction:column}button{width:100%;flex-direction:row;padding:10px 0}
-button svg{width:23px}footer{align-self:center}p{display:none}}
+button svg{width:23px}footer{align-self:center}p{display:none}main[data-preview] p{display:block;margin:0 0 9px;font-size:12px}}
 </style>
 <main>
 <header><h1><span class="logo"></span>Space Robot</h1>
-<a href="./space-robot.gif" download="Space Robot.gif"><svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>Save GIF</a></header>
-<div class="stage"><div class="shadow"></div><canvas aria-label="Floating 3D robot"></canvas><img id="backup" hidden alt="Space Robot animation"></div>
+<div class="actions"><button id="hologram" type="button" aria-pressed="false" hidden>VX2‑XL Preview</button>
+<a href="./space-robot.gif" download="Space Robot.gif"><svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>Save GIF</a></div></header>
+<div class="stage"><div class="shadow"></div><div class="volume" aria-hidden="true" hidden></div><canvas aria-label="Floating 3D robot"></canvas><img id="backup" hidden alt="Space Robot animation"></div>
 <footer><p id="hint">Loading robot…</p>
 <nav aria-label="Expressions">
 <button aria-pressed="true"><svg viewBox="0 0 36 22"><rect x="5" y="3" width="7" height="16" rx="3.5"/><rect x="24" y="3" width="7" height="16" rx="3.5"/></svg>Waiting</button>
@@ -50,5 +66,5 @@ button svg{width:23px}footer{align-self:center}p{display:none}}
 <button aria-pressed="false"><svg viewBox="0 0 36 22"><path d="M3 15q5-14 11 0m8 0q5-14 11 0" style="fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round"/></svg>Happy</button>
 </nav></footer>
 </main>
-<script type="module" src="./stage.mjs"></script>
+<script type="module" src="./stage.mjs?v=vx2xl"></script>
 </html>

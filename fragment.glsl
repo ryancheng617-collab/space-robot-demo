@@ -1,13 +1,24 @@
 #version 300 es
 precision highp float;
 precision highp int;
-in vec3 N,P,local;
+in vec3 N,P,local,displayPosition;
 out vec4 frag;
-uniform int finish;
+uniform int finish,preview;
 void main(){
+    if(preview!=0 && (length(displayPosition.xy)>26. || abs(displayPosition.z)>12.5))discard;
     vec3 n=normalize(N);
     float light=dot(n,normalize(vec3(-.6,-.8,1.)));
     float rim=pow(1.-abs(n.y),3.);
+    if(preview==2){
+        float radius=length(gl_PointCoord-.5)*2.;
+        float glow=1.-smoothstep(.12,1.,radius);
+        if(glow<=.0)discard;
+        vec3 voxelColor=vec3(.64,.86,1.)*(.76+.24*light);
+        if(finish==1)voxelColor=vec3(.20,.44,.83)*(.68+.28*light);
+        if(finish==2)voxelColor=vec3(.06,1.,.96);
+        frag=vec4(voxelColor,glow*(finish==2?1.:.76));
+        return;
+    }
     vec3 color=vec3(.835,.842,.886)+light*.127+rim*.063;
     float seam=length(vec2((local.y+3.)/20.5,local.z/24.));
     if(abs(local.x)>63.) color-=.092*exp(-abs(seam-1.)*16.);
