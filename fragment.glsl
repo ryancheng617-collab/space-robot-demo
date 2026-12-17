@@ -3,22 +3,21 @@ precision highp float;
 precision highp int;
 in vec3 N,P,local,displayPosition;
 out vec4 frag;
-uniform int finish,preview;
+uniform int finish,preview,axis;
 void main(){
-    if(preview!=0 && (length(displayPosition.xy)>26. || abs(displayPosition.z)>12.5))discard;
+    if(preview!=0){
+        // Only the most perpendicular capture contributes at each surface.
+        // Other faces still write depth to block internal geometry.
+        vec3 a=abs(normalize(N));
+        int best=a.y>=max(a.x,a.z)?0:a.x>=a.z?1:2;
+        float depth=axis%2==0?gl_FragCoord.z:1.-gl_FragCoord.z;
+        vec3 c=finish==0?vec3(.42,.84,1.):finish==1?vec3(.055,.14,.32):vec3(.1,1.,.78);
+        frag=vec4(best==axis/2?c:vec3(0.),depth);
+        return;
+    }
     vec3 n=normalize(N);
     float light=dot(n,normalize(vec3(-.6,-.8,1.)));
     float rim=pow(1.-abs(n.y),3.);
-    if(preview==2){
-        float radius=length(gl_PointCoord-.5)*2.;
-        float glow=1.-smoothstep(.12,1.,radius);
-        if(glow<=.0)discard;
-        vec3 voxelColor=vec3(.64,.86,1.)*(.76+.24*light);
-        if(finish==1)voxelColor=vec3(.20,.44,.83)*(.68+.28*light);
-        if(finish==2)voxelColor=vec3(.06,1.,.96);
-        frag=vec4(voxelColor,glow*(finish==2?1.:.76));
-        return;
-    }
     vec3 color=vec3(.835,.842,.886)+light*.127+rim*.063;
     float seam=length(vec2((local.y+3.)/20.5,local.z/24.));
     if(abs(local.x)>63.) color-=.092*exp(-abs(seam-1.)*16.);

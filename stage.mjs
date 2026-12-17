@@ -7,32 +7,7 @@ const stage=document.querySelector('.stage');
 const hologram=document.querySelector('#hologram');
 const volume=document.querySelector('.volume');
 
-// Sample by triangle area so the mesh's dense rings don't produce bright bands.
-function surfacePoints(vertices, indices, count) {
-  const areas=new Float64Array(indices.length/3);
-  let total=0;
-  for(let i=0;i<areas.length;i++){
-    const a=indices[i*3]*6, b=indices[i*3+1]*6, c=indices[i*3+2]*6;
-    const ux=vertices[b]-vertices[a], uy=vertices[b+1]-vertices[a+1], uz=vertices[b+2]-vertices[a+2];
-    const vx=vertices[c]-vertices[a], vy=vertices[c+1]-vertices[a+1], vz=vertices[c+2]-vertices[a+2];
-    total+=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);
-    areas[i]=total;
-  }
-  let seed=104729;
-  function random(){
-    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-    return seed/4294967296;
-  }
-  const points=new Float32Array(count*6);
-  for(let i=0,triangle=0;i<count;i++){
-    const target=total*(i+random())/count;
-    while(areas[triangle]<target && triangle<areas.length-1)triangle++;
-    const a=indices[triangle*3]*6, b=indices[triangle*3+1]*6, c=indices[triangle*3+2]*6;
-    const u=Math.sqrt(random()), v=u*random();
-    for(let j=0;j<6;j++)points[i*6+j]=vertices[a+j]*(1-u)+vertices[b+j]*(u-v)+vertices[c+j]*v;
-  }
-  return points;
-}
+import {makeVolume} from './volume.mjs?v=3';
 
 async function asset(path) {
   const response=await fetch(path);
@@ -52,7 +27,7 @@ function rotation({angle,tilt,pitch}) {
 async function start(){
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:true});
   if(!gl) throw Error('WebGL 2 unavailable');
-  const [vertex,fragment,data]=await Promise.all(['vertex.glsl?v=vx2xl','fragment.glsl?v=vx2xl','model.bin'].map(asset));
+  const [vertex,fragment,data]=await Promise.all(['vertex.glsl?v=3','fragment.glsl?v=3','model.bin'].map(asset));
   const program=gl.createProgram();
   function compile(type,source){
     const shader=gl.createShader(type);
@@ -68,7 +43,7 @@ async function start(){
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
   const uniforms={};
-  for(const key of ['spin','hover','eyeMotion','width','bend','scale','finish','preview','pointSize']){
+  for(const key of ['spin','hover','eyeMotion','width','bend','scale','finish','preview','axis']){
     uniforms[key]=gl.getUniformLocation(program,key);
   }
   const parts=[];
@@ -97,17 +72,24 @@ async function start(){
     const indices=new Uint32Array(data,offset,length);
     upload(gl.ELEMENT_ARRAY_BUFFER,indices);
     offset+=length*4;
-    const countPoints=material===2?1400:material===1?9200:Math.max(500,Math.min(32000,count));
-    const dots=bindVertices(surfacePoints(values,indices,countPoints));
-    parts.push({vao,dots,material,pose,length,countPoints});
+    parts.push({vao,material,pose,length});
   }
+  const project=makeVolume(gl,volume);
+  const zoom=document.querySelector('#zoom');
+  zoom.oninput=()=>stage.style.setProperty('--zoom',zoom.value);
+  let manualZoom=false;
+  zoom.addEventListener('input',()=>{manualZoom=true;});
   function resize(){
+    if(!manualZoom){
+      zoom.value=canvas.clientWidth>canvas.clientHeight*1.15?'1.2':'1';
+      zoom.oninput();
+    }
     const size=Math.min(canvas.clientWidth,canvas.clientHeight);
     stage.style.setProperty('--scene-size',size+'px');
     shadow.style.top=(canvas.clientHeight/2+size*.435)+'px';
     shadow.style.height=(size*.06)+'px';
-    const pixels=Math.min(1600,Math.round(size*Math.min(devicePixelRatio,3)));
-    canvas.width=canvas.height=pixels;
+    const pixels=Math.min(1600,Math.round(size*Math.min(Math.max(devicePixelRatio,1.5),3)));
+    if(canvas.width!==pixels || volume.width!==pixels)canvas.width=canvas.height=volume.width=volume.height=pixels;
     gl.viewport(0,0,pixels,pixels);
   }
   new ResizeObserver(resize).observe(canvas);
@@ -141,21 +123,25 @@ async function start(){
     document.querySelector('main').toggleAttribute('data-preview',preview);
     hologram.setAttribute('aria-pressed',String(preview));
     volume.hidden=!preview;
-    hint.textContent=preview?'VX2‑XL simulation · Ø 52 cm × 25 cm · Drag to rotate':'Drag to rotate';
+    yaw=nod=0;
+    hologram.textContent=preview?'Exit VX2‑XL':'VX2‑XL Preview';
+    history.replaceState(null,'',location.pathname+location.search+(preview?'#vx2-xl':''));
+    resize();
+    hint.textContent=preview?'VX2‑XL simulation · Drag to orbit':'Drag to rotate';
   };
-  function draw(part,points) {
+  if(location.hash==='#vx2-xl')hologram.click();
+  function draw(part) {
     gl.uniform1i(uniforms.finish,part.material);
-    gl.bindVertexArray(points?part.dots:part.vao);
-    if(points)gl.drawArrays(gl.POINTS,0,part.countPoints);
-    else gl.drawElements(gl.TRIANGLES,part.length,gl.UNSIGNED_INT,0);
+    gl.bindVertexArray(part.vao);
+    gl.drawElements(gl.TRIANGLES,part.length,gl.UNSIGNED_INT,0);
   }
   function tick(now){
-    const dt=Math.min(.05,(now-previous)/1000);
+    const dt=Math.min(.1,(now-previous)/1000);
     previous=now;
     if(!drag){
       elapsed+=dt;
-      yaw*=Math.exp(-dt*4);
-      nod*=Math.exp(-dt*4);
+      if(!preview)yaw*=Math.exp(-dt*4);
+      if(!preview)nod*=Math.exp(-dt*4);
     }
     if(elapsed>=durations[mode]){
       if(mode>=2)select(0);
@@ -175,32 +161,20 @@ async function start(){
       if(blend===1)from=null;
     }
     current=p;
+    gl.useProgram(program);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.uniformMatrix3fv(uniforms.spin,false,rotation({...p,angle:p.angle+yaw,pitch:p.pitch+nod}));
+    gl.uniformMatrix3fv(uniforms.spin,false,rotation(preview?p:{...p,angle:p.angle+yaw,pitch:p.pitch+nod}));
     for(const key of ['hover','width','bend','scale'])gl.uniform1f(uniforms[key],p[key]);
     gl.uniform2f(uniforms.eyeMotion,p.shift,p.openness);
     const active={Idle:1,Curious:2,Happy:3}[p.pose];
     const visible=parts.filter(part=>!part.pose || part.pose===active);
     gl.uniform1i(uniforms.preview,preview?1:0);
     if(preview){
-      // Establish surface depth before emitting dots, so the visor hides the far side.
-      gl.colorMask(false,false,false,false);
-      gl.enable(gl.POLYGON_OFFSET_FILL);
-      gl.polygonOffset(1,2);
-      for(const part of visible)draw(part,false);
-      gl.disable(gl.POLYGON_OFFSET_FILL);
-      gl.colorMask(true,true,true,true);
-      gl.uniform1i(uniforms.preview,2);
-      gl.uniform1f(uniforms.pointSize,Math.max(1.3,canvas.width*.0053));
-      gl.enable(gl.BLEND);
-      gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-      gl.depthMask(false);
-      for(const part of visible)draw(part,true);
-      gl.depthMask(true);
-      gl.disable(gl.BLEND);
-    }else{
-      for(const part of visible)draw(part,false);
-    }
+      project(yaw,nod,axis=>{
+        gl.uniform1i(uniforms.axis,axis);
+        visible.forEach(draw);
+      });
+    }else visible.forEach(draw);
     shadow.style.opacity=String(.85-p.hover*.025);
     requestAnimationFrame(tick);
   }

@@ -20,12 +20,18 @@ main[data-preview] p{color:#afd2e4}
 main[data-preview] a,main[data-preview] nav{background:#14283e;border-color:#294762}
 main[data-preview] button:hover:not([aria-pressed=true]),main[data-preview] a:hover{background:#223d57}
 main[data-preview] .shadow{display:none}
-.volume{position:absolute;top:50%;left:50%;width:calc(var(--scene-size,300px)*.9);
-height:calc(var(--scene-size,300px)*.433);transform:translate(-50%,-50%);
-border-inline:1px solid #64e5ff50;background:linear-gradient(90deg,#4fc7fd15,transparent 17%,transparent 83%,#4fc7fd15);pointer-events:none}
-.volume::before,.volume::after{content:"";position:absolute;left:-1px;right:-1px;height:32%;border-radius:50%;border:1px solid #64e5ff66}
-.volume::before{top:0;transform:translateY(-50%)}
-.volume::after{bottom:0;transform:translateY(50%);background:radial-gradient(ellipse,#28789738,transparent 72%)}
+.zoom{display:none}
+main[data-preview] .zoom{display:flex;justify-content:center;gap:10px;align-items:center;font-size:13px;color:#afd2e4}
+#zoom{width:min(140px,30vw);accent-color:#67eaff}
+main[data-preview] .stage{overflow:hidden}
+main[data-preview] canvas{transform:scale(var(--zoom,1.2))}
+@media(max-height:530px){main[data-preview] .zoom{flex-direction:column;margin-bottom:6px}#zoom{width:105px}}
+.volume{pointer-events:none;z-index:-1}
+.stage{isolation:isolate}
+main[data-preview]{background:radial-gradient(ellipse at 50% 45%,#102026,#04080b 72%)}
+main[data-preview] canvas:not(.volume){mix-blend-mode:screen;filter:drop-shadow(0 0 4px #08ddf977)}
+main[data-preview] #hologram{color:#06192b}
+main[data-preview] button[aria-pressed=true]{background:#214257}
 h1{font-size:clamp(18px,2vw,25px);letter-spacing:-.05em;margin:0;gap:10px}
 .logo{width:36px;height:36px;transform:rotate(-25deg);display:grid;place-items:center}
 .logo:before,.logo:after{content:"";position:absolute;border-radius:100%}
@@ -57,8 +63,8 @@ button svg{width:23px}footer{align-self:center}p{display:none}main[data-preview]
 <header><h1><span class="logo"></span>Space Robot</h1>
 <div class="actions"><button id="hologram" type="button" aria-pressed="false" hidden>VX2‑XL Preview</button>
 <a href="./space-robot.gif" download="Space Robot.gif"><svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>Save GIF</a></div></header>
-<div class="stage"><div class="shadow"></div><div class="volume" aria-hidden="true" hidden></div><canvas aria-label="Floating 3D robot"></canvas><img id="backup" hidden alt="Space Robot animation"></div>
-<footer><p id="hint">Loading robot…</p>
+<div class="stage"><div class="shadow"></div><canvas aria-label="Floating 3D robot"></canvas><canvas class="volume" aria-hidden="true" hidden></canvas><img id="backup" hidden alt="Space Robot animation"></div>
+<footer><label class="zoom">Zoom <input id="zoom" type="range" min="1" max="2.6" step=".05" value="1.2"></label><p id="hint">Loading robot…</p>
 <nav aria-label="Expressions">
 <button aria-pressed="true"><svg viewBox="0 0 36 22"><rect x="5" y="3" width="7" height="16" rx="3.5"/><rect x="24" y="3" width="7" height="16" rx="3.5"/></svg>Waiting</button>
 <button aria-pressed="false"><svg viewBox="0 0 36 22"><rect x="9" y="7" width="6" height="12" rx="3"/><rect x="25" y="1" width="8" height="18" rx="4"/></svg>Curious</button>
@@ -66,5 +72,5 @@ button svg{width:23px}footer{align-self:center}p{display:none}main[data-preview]
 <button aria-pressed="false"><svg viewBox="0 0 36 22"><path d="M3 15q5-14 11 0m8 0q5-14 11 0" style="fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round"/></svg>Happy</button>
 </nav></footer>
 </main>
-<script type="module" src="./stage.mjs?v=vx2xl"></script>
+<script type="module" src="./stage.mjs?v=3"></script>
 </html>
